@@ -1,0 +1,13 @@
+Package: danitizer
+Type: Package
+Title: Data Frame Sanitizer
+Version: 0.2.1
+Date: 2017-05-10
+Author: David J. H. Shih
+Maintainer: David J. H. Shih <djh.shih@gmail.com>
+Description: Functions to help with sanitizing data frame objects.
+URL: https://bitbucket.org/djhshih/danitizer
+BugReports: https://bitbucket.org/djhshih/danitizerr/issues
+License: GPL (>= 3)
+Depends: methods
+Suggests: testthat
