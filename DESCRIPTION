@@ -11,3 +11,4 @@ BugReports: https://bitbucket.org/djhshih/danitizerr/issues
 License: GPL (>= 3)
 Depends: methods
 Suggests: testthat
+RoxygenNote: 7.2.3

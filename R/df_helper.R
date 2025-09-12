@@ -1,64 +1,26 @@
-library(magrittr);
 
-normalize_field_names <- function(x) {
-	tolower(x) %>%
-	# remove everything after and including a colon
-	#sub(":.*$", "", .) %>%
+scrub <- function(x, pattern, replacement="", ...) {
+	gsub(pattern, replacement, x, ...)
+}
+
+normalize_names <- function(x) {
+	tolower(x) |>
 	# remove all parenthesized contents
-	gsub(" ?\\([^)]*\\)", "", .) %>%
-	gsub(" ?\\[[^]]*\\]", "", .) %>%
-	# replace spaces and dashes with underscores
-	gsub("[ -]", "_", .) %>%
+	scrub(" ?\\([^)]*\\)", "") |>
+	scrub(" ?\\{[^}]*\\}", "") |>
+	scrub(" ?\\[[^\\]]*\\]", "") |>
+	# remove special characters
+	scrub("[`~!@$^*<>?]", "") |>
+	# replace spaces and some special characters with underscores
+	scrub("[ -/\\:;,]", "_") |>
 	# replace repeated underscores
-	gsub("__+", "_", .) %>%
-	gsub("%", "pct", .) %>%
-	abbreviate_terms %>%
-	prioritize_word(., "date")
-}
-
-is_na_field <- function(x) {
-	all(is.na(x)) && is.logical(x)
-}
-
-convert_df_na_fields_to_type <- function(d, type="character") {
-	for (j in 1:ncol(d)) {
-		if (is_na_field(d[, j])) {
-			d[, j] <- as(d[, j], type);
-		}
-	}
-	d
-}
-
-# field names should already be normalized
-abbreviate_terms <- function(x) {
-	x %>%
-	gsub("diagnosis", "dx", .) %>%
-	gsub("history", "hx", .) %>%
-	gsub("surgery", "sx", .) %>%
-	gsub("biopsy", "bx", .) %>%
-	gsub("resection", "sx", .) %>%
-	gsub("resxn", "sx", .) %>%
-	gsub("treatment", "tx", .) %>%
-	gsub("therapy", "tx", .) %>%
-	gsub("chemotherapy", "ct", .) %>%
-	gsub("chemo", "ct", .) %>%
-	gsub("primary_tumor", "primary", .) %>%
-	gsub("metastasis", "met", .) %>%
-	gsub("metastases", "met", .) %>%
-	gsub("metastatic", "met", .) %>%
-	gsub("progression_free_survival", "pfs", .) %>%
-	gsub("progression", "pd", .) %>%
-	gsub("brain_met", "bm", .)
-}
-
-# move word to the front if it appears at the end
-prioritize_word <- function(x, word) {
-	gsub(sprintf("(.+)_(%ss?)$", word), "\\2_of_\\1", x)
-}
-
-normalize_empty<- function(x) {
-	x[x == ""] <- NA
-	x
+	scrub("__+", "_") |>
+	# replace special characters with words
+	scrub("%", "pct") |>
+	scrub("&", "and") |>
+	scrub("#", "n") |>
+	abbreviate_terms |>
+	prioritize_word("date")
 }
 
 normalize_df_field_names <- function(d) {
@@ -89,6 +51,53 @@ remove_df_field <- function(d, name) {
 }
 
 
+is_na_field <- function(x) {
+	all(is.na(x)) && is.logical(x)
+}
+
+convert_df_na_fields_to_type <- function(d, type="character") {
+	for (j in 1:ncol(d)) {
+		if (is_na_field(d[, j])) {
+			d[, j] <- as(d[, j], type);
+		}
+	}
+	d
+}
+
+# field names should already be normalized
+abbreviate_terms <- function(x) {
+	x |>
+	scrub("number", "n") |>
+	scrub("diagnosis", "dx") |>
+	scrub("history", "hx") |>
+	scrub("surgery", "sx") |>
+	scrub("biopsy", "bx") |>
+	scrub("resection", "sx") |>
+	scrub("resxn", "sx") |>
+	scrub("treatment", "tx") |>
+	scrub("therapy", "tx") |>
+	scrub("chemotherapy", "ct") |>
+	scrub("chemo", "ct") |>
+	scrub("primary_tumor", "primary") |>
+	scrub("metastasis", "met") |>
+	scrub("metastases", "met") |>
+	scrub("metastatic", "met") |>
+	scrub("progression_free_survival", "pfs") |>
+	scrub("progression", "pd") |>
+	scrub("brain_met", "bm")
+}
+
+# move word to the front if it appears at the end
+prioritize_word <- function(x, word) {
+	gsub(sprintf("(.+)_(%ss?)$", word), "\\2_of_\\1", x)
+}
+
+normalize_empty<- function(x) {
+	x[x == ""] <- NA
+	x
+}
+
+
 censor_survival <- function(x, max.time) {
   idx <- x$os_year > max.time;
   x$os_years[idx] <- max.time;
@@ -102,7 +111,7 @@ remove_rare_levels <- function(x, n) {
 }
 
 mutate_df_field <- function(d, field, f) {
-	d[[field]] %>% f	
+	d[[field]] |> f
 	d
 }
 
@@ -112,10 +121,10 @@ capitalize <- function(x) {
 
 normalize_date <- function(x) {
 	x <- as.character(x) %>%
-		# strip anything in parantheses
+		# strip anything in parentheses
 		gsub("\\([^)]+\\)", "", .) %>%
 		# strip non-legal characters (allow some characters for delimited values)
-    gsub("[^0-9 ,/-]", "", .) %>%
+		gsub("[^0-9 ,/-]", "", .) %>%
 		# strip leading and trailing whitespaces
 		trimws;
 
@@ -134,8 +143,8 @@ normalize_date <- function(x) {
 	}
 	# default to first pattern (0 indices causes hell occurs later)
 	pattern.idx[pattern.idx == 0] <- 1;
-		
-  as.Date(x, names(patterns)[pattern.idx])
+
+	as.Date(x, names(patterns)[pattern.idx])
 }
 
 # TODO
@@ -144,7 +153,7 @@ normalize_dates <- function(x) {
 		# strip anything in parantheses
 		gsub("\\([^)]+\\)", "", .) %>%
 		# strip non-legal characters (allow some characters for delimited values)
-    gsub("[^0-9 ,/-]", "", .)
+		gsub("[^0-9 ,/-]", "", .)
 
 	# NB this assumes that dates are separate by - and ,
 	#    so it will not work for POSIX format, e.g. 2016-01-01
@@ -157,8 +166,8 @@ normalize_dates <- function(x) {
 	);
 
 	# "surgery: 12/30/10, RT: 4/4/11-5/17/11"
-  # "RT: 12/2010-1/21/11"                  
-  # "RT 4/4/05-5/23/05"                    
+	# "RT: 12/2010-1/21/11"                  
+	# "RT 4/4/05-5/23/05"                    
 	# "RT: 3/29/10-5/4/10"    
 }
 
