@@ -12,14 +12,21 @@ normalize_names <- function(x) {
 	# remove special characters
 	scrub("[`~!@$^*<>?]", "") |>
 	# replace spaces and some special characters with underscores
-	scrub("[ -/\\:;,]", "_") |>
+	scrub("[ \n-/\\:;,]", "_") |>
 	# replace repeated underscores
 	scrub("__+", "_") |>
+	# remove trailling underscores
+	scrub("_$", "") |>
 	# replace special characters with words
 	scrub("%", "pct") |>
 	scrub("&", "and") |>
 	scrub("#", "n") |>
-	abbreviate_terms |>
+	scrub("=", "eq") |>
+	scrub(">", "gt") |>
+	scrub("<", "lt") |>
+	scrub("\u2264", "le") |>
+	scrub("\u2265", "ge") |>
+	abbreviate_terms() |>
 	prioritize_word("date")
 }
 
@@ -111,7 +118,7 @@ remove_rare_levels <- function(x, n) {
 }
 
 mutate_df_field <- function(d, field, f) {
-	d[[field]] |> f
+	d[[field]] <- f(d[[field]]);
 	d
 }
 
