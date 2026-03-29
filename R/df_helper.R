@@ -32,7 +32,7 @@ normalize_names <- function(x) {
 
 normalize_df_field_names <- function(d) {
 	stopifnot(is.data.frame(d) || is.matrix(d));
-	colnames(d) <- normalize_field_names(colnames(d));
+	colnames(d) <- normalize_names(colnames(d));
 	d
 }
 
